@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Five Nights at Klein Collins</title>
+  <style>
+:root{color-scheme:dark;--text: #eee;--gray: #b6b6b6;--border: #777 }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#000;color:var(--text);font-family:Courier New,monospace}
+button{font:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:2px solid white;outline-offset:3px}
+.frame{position:relative;min-height:calc(100dvh - 16px);margin:8px;border:2px solid #2a2a2a;overflow:hidden}
+.screen{position:relative;height:calc(100dvh - 20px);min-height:360px;overflow:hidden}
+.background{position:absolute;inset:0;background:#000 center/cover no-repeat;pointer-events:none}
+.scanlines{position:absolute;inset:0;pointer-events:none;opacity:.35;background:repeating-linear-gradient(transparent 0 3px,#0006 4px)}
+.button{min-height:46px;padding:9px 15px;border:1px solid var(--border);background:#000000e0;color:var(--text);font-weight:700;text-transform:uppercase}
+.button:hover:not(:disabled){background:#282828;border-color:#eee}
+#menuBackground{animation:shake .8s steps(2,end) infinite}
+@keyframes shake{0%,to{transform:translate(0)}
+25%{transform:translate(1px)}
+50%{transform:translateY(1px)}
+75%{transform:translate(-1px)}
+}
+.menu-content{position:absolute;z-index:2;inset:clamp(18px,2vw,28px);display:flex;flex-direction:column;align-items:flex-start}
+.title{margin:0;line-height:1.1;text-transform:uppercase;text-shadow:2px 2px #000}
+.title span{display:block}
+.title-small{font-size:.85rem;letter-spacing:.06em}
+.title-big{margin-top:6px;font-size:clamp(2rem,4vw,3rem)}
+.menu-options{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-evenly;gap:12px;padding:12px 0}
+.menu-button{position:relative;min-height:44px;padding:4px 8px 4px 28px;border:0;background:#000000b8;color:var(--text);font-size:clamp(1.3rem,3.2vw,2rem);font-weight:700;text-transform:uppercase;text-align:left}
+.menu-button:hover:not(:disabled):before,.menu-button:focus-visible:before{position:absolute;left:2px;content:">"}
+.menu-note{margin:0;color:var(--gray);font-size:.85rem}
+.menu-footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px;color:var(--gray);font-size:.8rem}
+.music-button{min-height:44px;padding:8px 10px;border:1px solid #777;background:#000000e0;color:var(--text);font-weight:700}
+.music-status{max-width:330px;line-height:1.4}
+#officeBackground{background-size:auto 100%;background-position:center center;transition:background-position .45s ease}
+#office[data-view=left] #officeBackground{background-position:left center}
+#office[data-view=right] #officeBackground{background-position:right center}
+.office-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.35) 80%,rgba(0,0,0,.7) 100%)}
+.office-overlay{position:absolute;z-index:2;inset:0;pointer-events:none}
+.office-overlay button{pointer-events:auto}
+.top-hud{position:absolute;top:14px;right:14px;display:flex;align-items:flex-start;gap:10px}
+.time-box{background:#000c;border:1px solid #555;padding:8px 12px;text-align:right;font-weight:700}
+.time-box small{display:block;font-size:.7rem;color:#bbb}
+.time-box strong{display:block;font-size:1.4rem}
+.look-controls{position:absolute;bottom:15px;left:50%;transform:translate(-50%);width:min(310px,40%)}
+.tablet-button{min-height:58px;width:100%;font-size:.9rem}
+.chevron{display:block;font-size:1.2rem;line-height:1}
+.wall-panel{position:absolute;top:39%;z-index:3;width:85px;padding:7px;background:linear-gradient(120deg,#59615b,#222924 48%,#0e120f);border:3px ridge #677068;box-shadow:0 4px 15px #000;text-align:center}
+.wall-panel.left{left:8px}
+.wall-panel.right{right:8px}
+.wall-panel span{display:block;margin:1px 0 5px;color:#e4e8e1;font-size:.68rem;font-weight:700;letter-spacing:.06em}
+.wall-button{width:100%;min-height:56px;border:3px outset #52615a;background:#1b5129;color:#fff;font-size:.75rem;font-weight:700;text-transform:uppercase;text-shadow:1px 1px #000}
+.wall-button[aria-pressed=true]{background:#862d29}
+.panel-caption{font-size:.6rem!important;margin-top:4px!important}
+.tablet-open .office-overlay,.tablet-open .wall-panel{visibility:hidden}
+.tablet{position:absolute;z-index:10;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 265px;background:#050706;border:9px solid #333b36;box-shadow:inset 0 0 0 2px #0b0d0c}
+.feed{position:relative;min-height:0;overflow:hidden;background:#050705}
+.feed .background{filter:grayscale(.65) contrast(1.12)}
+.feed:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px #000000ad;z-index:1}
+.feed .scanlines{z-index:2;opacity:.65}
+.camera-name{position:absolute;z-index:3;top:18px;left:18px;padding:8px 10px;background:#000c;font-weight:700}
+.recording-dot{color:#e36862}
+.camera-time{position:absolute;z-index:3;right:18px;top:18px;background:#000c;padding:8px 10px;font-size:.8rem}
+.feed-caption{position:absolute;z-index:3;left:18px;bottom:18px;color:#dadfd9;font-size:.75rem;text-shadow:1px 1px #000}
+.no-feed{position:absolute;z-index:3;inset:0;display:grid;place-content:center;padding:20px;color:#aaa;text-align:center}
+.camera-panel{position:relative;z-index:3;display:flex;flex-direction:column;gap:12px;padding:20px 16px;background:#111512;border-left:3px solid #434c45;overflow-y:auto}
+.camera-panel h2{margin:0;font-size:1rem;letter-spacing:.08em}
+.camera-panel p{margin:0;color:#bbb;font-size:.78rem;line-height:1.4}
+.map{position:relative;flex:1;min-height:190px;border:1px solid #67736a;background:linear-gradient(#171e19,#101511);padding:18px 14px}
+.map-title{display:block;color:#a9b4aa;font-size:.67rem;letter-spacing:.08em;margin-bottom:15px}
+.camera-list{display:grid;gap:14px}
+.camera-button{position:relative;width:100%;text-align:left;font-size:.85rem}
+.camera-button[aria-pressed=true]{color:#d7f2cb;border-color:#ccedc0;background:#344434}
+.camera-button[aria-pressed=true]:after{content:"\25cf";float:right;color:#cbeabb}
+.close-tablet{width:100%}
+.dialog-backdrop{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:16px;background:#000c}
+.dialog{width:min(100%,560px);max-height:calc(100dvh - 32px);overflow-y:auto;border:2px solid #777;padding:22px;background:#101010}
+.dialog-header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.dialog h2{margin:0;font-size:1.5rem}
+.dialog p,.dialog li{color:#ddd;line-height:1.55}
+.dialog ul{padding-left:22px}
+.dialog .warning{font-size:.8rem;color:#bbb;line-height:1.4}
+.dialog-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.dialog-actions .button{flex:1}
+.dialog-actions .danger{border-color:#a86762;color:#ffb3a9}
+.completion-time{font-size:2.4rem;margin:8px 0 0;font-weight:700}
+.loading-screen{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:#151515;font-family:Roboto,Arial,sans-serif;text-align:center}
+.loading{width:min(406px,100%)}
+.percent{margin:0 0 15px;color:#999;font-size:clamp(68px,18vw,100px);font-weight:400;line-height:1}
+.loading-text{min-height:22px;margin:0 0 8px;color:#fff;font-size:15px;letter-spacing:1px}
+.progress-bar{width:100%;height:21px;padding:3px;background:#111;border-radius:13px;box-sizing:border-box}
+.loading-progress{width:0;height:15px;background:#f60d54;border-radius:13px;transition:width .05s linear}
+.text-blink{animation:blink .7s ease-in-out}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.text-blink{animation:none}.loading-progress{transition:none}}
+@media (max-width: 650px){.frame{margin:5px;min-height:calc(100dvh - 10px)}
+.screen{height:calc(100dvh - 14px)}
+.menu-content{inset:18px}
+.title-small{font-size:.75rem}
+.title-big{font-size:2rem}
+.top-hud{top:8px;right:8px;gap:5px}
+.top-hud .button{padding:8px;font-size:.75rem}
+.time-box{padding:5px 8px}
+.time-box strong{font-size:1rem}
+.look-controls{bottom:8px;width:40%}
+.tablet-button{font-size:.72rem;padding:5px}
+.wall-panel{top:36%;width:70px}
+.wall-panel.left{left:8%}
+.wall-panel.right{right:8%}
+.tablet{border-width:5px;grid-template-columns:1fr;grid-template-rows:minmax(150px,1fr) auto}
+.camera-name{top:10px;left:10px;font-size:.85rem}
+.camera-time{top:10px;right:10px;font-size:.7rem}
+.feed-caption{left:10px;bottom:10px;font-size:.7rem}
+.camera-panel{padding:10px;border-top:2px solid #434c45;border-left:0;gap:8px}
+.camera-panel p{display:none}
+.map{min-height:0;flex:none;padding:8px}
+.map-title{margin-bottom:6px}
+.camera-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.camera-button{padding:7px 4px;text-align:center;font-size:.68rem}
+.camera-button[aria-pressed=true]:after{content:""}
+.close-tablet{min-height:44px}
+}
+@media (prefers-reduced-motion: reduce){#menuBackground{animation:none}
+#officeBackground{transition:none}
+}
+#menu{background:#000}
+#menuBackground{animation:none;filter:grayscale(1) contrast(1.1);background-position:center}
+#menu:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#000000e0,#0000009e 30%,#00000014 78%)}
+#menu .scanlines{z-index:2;opacity:.42;background:repeating-linear-gradient(transparent 0 3px,#000 4px,transparent 5px)}
+.menu-content{z-index:3;inset:0;padding:clamp(24px,5vh,48px) clamp(26px,4vw,58px);display:flex;flex-direction:column;align-items:flex-start}
+.menu-title{margin:0;color:#f1f1f1;font-family:Courier New,monospace;font-size:clamp(2rem,4.6vw,4rem);line-height:1.05;font-weight:400;letter-spacing:-.04em;text-shadow:2px 2px #111}
+.menu-options{display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:20px 0}
+.menu-button{min-height:48px;padding:5px 12px 5px 32px;border:0;background:transparent;color:#eee;font-size:clamp(1.15rem,2vw,1.65rem);font-weight:400;text-transform:none;text-shadow:2px 2px #000}
+.menu-button:hover:not(:disabled),.menu-button:focus-visible{color:#fff;background:transparent}
+.menu-button:hover:not(:disabled):before,.menu-button:focus-visible:before{left:4px;content:">"}
+.menu-button:disabled{opacity:.45}
+.menu-footer{display:flex;align-items:center;gap:8px 12px;margin:0;color:#ccc;font-size:.75rem}
+.music-button{min-height:44px;padding:7px 10px;border:1px solid #777;background:#000a;color:#eee;font-size:.75rem;font-weight:400}
+.music-button:hover{background:#222;border-color:#eee}
+.music-status{max-width:240px}
+.menu-note{flex-basis:100%;margin:0;font-size:.75rem;color:#aaa}
+@media (max-width: 650px){.menu-content{inset:0;padding:26px 22px}
+.menu-title{font-size:clamp(2rem,8vw,2.8rem)}
+.menu-footer{max-width:290px}
+#menu:before{background:linear-gradient(90deg,#000000e0,#00000080 55%,#0000002e)}
+}
+@media (max-height: 500px){.menu-content{padding-top:18px;padding-bottom:14px}
+.menu-title{font-size:clamp(1.6rem,7vh,2.3rem)}
+.menu-options{padding:5px 0;gap:0}
+.menu-button{min-height:40px;font-size:1.1rem}
+.menu-note{display:none}
+}
+/* Security monitor: deliberately plain, worn and readable, like an old CCTV. */
+.tablet{grid-template-columns:minmax(0,1fr) minmax(340px,40%);border:8px ridge #4a504a;background:#080a08}
+.feed{background:#151916}
+.feed:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px);z-index:1;pointer-events:none}
+.no-feed{gap:8px;color:#c2c8bf;text-shadow:1px 1px #000;letter-spacing:.1em}
+.no-feed strong{font-size:1.4rem}.no-feed span{font-size:.7rem;color:#969e95}
+.camera-panel{padding:14px;gap:9px;background:#151915;border-left:3px ridge #4a514a;overflow:auto}
+.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #5b665b;padding-bottom:8px}
+.panel-heading h2{font-size:.95rem}.panel-heading span{font-size:.62rem;color:#99a398}
+.floor-switch{display:flex;gap:6px}.floor-button{flex:1;min-height:36px;background:#1c221d;border:1px solid #758275;color:#bbc4b9;font-weight:bold;font-size:.7rem}
+.floor-button[aria-pressed=true]{background:#aebca6;color:#111910;border-color:#dce7d5}
+.map{flex:none;min-height:0;padding:9px;background:#1e251f;border:1px solid #7a897b}
+.map-title{margin:0 0 8px;font-size:.65rem;letter-spacing:.06em}
+.map-stage{position:relative;width:100%;aspect-ratio:600 / 360;background:#252c25;overflow:hidden}
+.map-plan{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#8f9b8a;stroke-width:2.3;opacity:.8}
+.map-plan text{fill:#b7c1b1;stroke:none;font-size:11px;font-family:Courier New,monospace}
+.camera-list{position:absolute;inset:0;display:block}
+.camera-button{position:absolute;transform:translate(-50%,-50%);width:32px;height:27px;min-height:0;padding:0;border:1px solid #d4ded0;background:#353f34;color:#f7faf5;font:700 11px Courier New,monospace;box-shadow:1px 1px #000}
+.camera-button:hover,.camera-button:focus-visible{background:#626f5e;z-index:2}
+.camera-button[aria-pressed=true]{background:#e4eadb;border-color:white;color:#111;z-index:1;box-shadow:0 0 7px #d9e5c8}
+.camera-button[aria-pressed=true]:after{content:none}
+.camera-panel .map-help{display:block;min-height:1.2em;color:#c8d2c4;font-size:.68rem;line-height:1.25}
+.close-tablet{margin-top:auto;min-height:42px;font-size:.72rem}
+@media(max-width:650px){
+ .tablet{grid-template-columns:1fr;grid-template-rows:minmax(115px,1fr) auto;border-width:5px}
+ .camera-panel{padding:7px;gap:5px;border-top:2px solid #596259;border-left:0;max-height:68dvh}
+ .panel-heading{padding-bottom:3px}.panel-heading h2{font-size:.76rem}.panel-heading span{font-size:.6rem}
+ .floor-button{min-height:30px}.map{padding:5px}.map-title{margin-bottom:4px;font-size:.6rem}
+ .map-stage{max-height:31dvh;aspect-ratio:600 / 360;width:auto;margin:auto}
+ .camera-button{width:28px;height:24px;font-size:10px}
+ .camera-panel .map-help{font-size:.64rem}.close-tablet{min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){.feed:before{animation:none}}
+
+</style>
+</head>
+
+<body>
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading">
+      <div class="percent" id="loadingPercent" aria-hidden="true">0%</div>
+      <div class="loading-text" id="loadingStatus" role="status">Loading...</div>
+      <div class="progress-bar" id="loadingBar" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="loading-progress" id="loadingProgress"></div>
+      </div>
+    </div>
+  </div>
+  <main class="frame" id="gameFrame" inert>
+    <section class="screen" id="menu" aria-label="Main menu">
+      <div class="background" id="menuBackground" aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+      <div class="menu-content">
+        <h1 class="menu-title">Five Nights<br>At Klein Collins</h1>
+        <nav class="menu-options" aria-label="Game options">
+          <button class="menu-button" id="startButton" type="button">Start Night</button>
+          <button class="menu-button" id="continueButton" type="button" disabled>Continue</button>
+          <button class="menu-button" id="infoButton" type="button">Info</button>
+        </nav>
+        <div class="menu-footer">
+          <button class="music-button" id="musicButton" type="button" aria-pressed="false">Enable music</button>
+          <span class="music-status" id="musicStatus" role="status">Click to enable menu music.</span>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="office" data-view="center" aria-label="Security office" hidden>
+      <div class="background" id="officeBackground" aria-hidden="true"></div>
+      <div class="office-vignette" aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+      <div class="office-overlay">
+        <div class="top-hud">
+          <div class="time-box">
+            <small id="nightDisplay">NIGHT 1</small><strong id="clock">12:00 AM</strong>
+          </div>
+        </div>
+        <div class="look-controls">
+          <button
+            class="button tablet-button"
+            id="tabletButton"
+            type="button"
+            aria-expanded="false"
+            aria-controls="tablet"
+          >
+            <span class="chevron" aria-hidden="true">▲</span> CAMERAS
+          </button>
+        </div>
+      </div>
+      <div class="wall-panel left" id="leftPanel" hidden>
+        <span>LEFT DOOR</span><button
+            class="wall-button"
+            id="leftDoorButton"
+            type="button"
+            aria-pressed="false"
+            aria-label="Close left door"
+            >
+          CLOSE</button><span class="panel-caption" id="leftStatus">OPEN</span>
+      </div>
+      <div class="wall-panel right" id="rightPanel" hidden>
+        <span>RIGHT DOOR</span><button
+            class="wall-button"
+            id="rightDoorButton"
+            type="button"
+            aria-pressed="false"
+            aria-label="Close right door"
+          >
+            CLOSE</button><span class="panel-caption" id="rightStatus">OPEN</span>
+      </div>
+      <section class="tablet" id="tablet" aria-label="Camera tablet" hidden>
+        <div class="feed">
+          <div class="background" id="cameraBackground" aria-hidden="true"></div>
+          <div class="scanlines" aria-hidden="true"></div>
+          <div class="camera-name">
+            <span class="recording-dot" aria-hidden="true">●</span>
+            <span id="cameraName"></span>
+          </div>
+          <div class="camera-time">LIVE / <span id="cameraClock">12:00 AM</span></div>
+          <div class="feed-caption" id="feedCaption"></div>
+          <div class="no-feed" id="noFeed" hidden><strong>NO SIGNAL</strong><span>CAMERA IMAGE NOT SET</span></div>
+        </div>
+        <aside class="camera-panel" aria-label="Camera options">
+          <div class="panel-heading"><h2>CAMERA SYSTEM</h2><span>KC / SECURITY</span></div>
+          <div class="floor-switch" aria-label="Select a floor">
+            <button class="floor-button" type="button" data-floor="1" aria-pressed="true">1ST FLOOR</button>
+            <button class="floor-button" type="button" data-floor="2" aria-pressed="false">2ND FLOOR</button>
+          </div>
+          <div class="map" aria-label="School camera map">
+            <span class="map-title" id="mapTitle">1ST FLOOR / SELECT CAMERA</span>
+            <div class="map-stage">
+              <svg class="map-plan" id="mapPlan" viewBox="0 0 600 360" role="img" aria-label="Simplified school floor plan"></svg>
+              <div class="camera-list" id="cameraList"></div>
+            </div>
+          </div>
+          <p class="map-help" id="mapHelp">Select a camera on the map.</p>
+          <button class="button close-tablet" id="closeTabletButton" type="button">
+              ▼ LOWER MONITOR
+            </button>
+        </aside>
+      </section>
+    </section>
+  </main>
+  <div class="dialog-backdrop" id="infoBackdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <header class="dialog-header">
+        <h2 id="infoTitle">INFO</h2>
+        <button class="button" id="closeInfoButton" type="button">Close</button>
+      </header>
+      <ul>
+        <li>
+          survive from 12AM-6AM... Controls are the same as to FNAF with a few extra implemented playstyles
+        </li>
+      </ul>
+    </section>
+  </div>
+  <div class="dialog-backdrop" id="endBackdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="endTitle" aria-describedby="endWarning">
+      <h2 id="endTitle">End night?</h2>
+      <p class="warning" id="endWarning">
+        This will not save your current night and time. Just the last completed night.
+      </p>
+      <div class="dialog-actions">
+        <button class="button" id="resumeButton" type="button">Continue night</button><button class="button danger" id="endNightButton" type="button">
+            End night
+          </button>
+      </div>
+    </section>
+  </div>
+  <div class="dialog-backdrop" id="completeBackdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
+      <div class="completion-time">6:00 AM</div>
+      <h2 id="completeTitle">Night complete</h2>
+      <p id="completeMessage"></p>
+      <p class="warning" id="storageWarning" hidden>
+        Progress could not be saved. It will only last in this tab.
+      </p>
+      <div class="dialog-actions">
+        <button class="button" id="nextNightButton" type="button">Next night</button><button class="button" id="completeMenuButton" type="button">Main menu</button>
+      </div>
+    </section>
+  </div>
+  <script>
+"use strict";
+// On StartCode, replace these image paths with direct https:// image URLs.
+// You can also use local paths when running the HTML with an images folder.
+const GAME_SETTINGS = {
+  nightLengthMs: 6 * 60 * 1000,
+  turnDelayMs: 500,
+  menuMusic: "https://codehs.com/uploads/f5a5fd8084fb29499a514e005111e649",
+  doorSound: "",
+  menuImage: "",
+  // Set a direct image URL for each camera once the artwork is ready.
+  cameraImages: {
+    "CAM 01": "", "CAM 02": "", "CAM 03": "", "CAM 04": "",
+    "CAM 05": "", "CAM 06": "", "CAM 07": "", "CAM 08": "",
+    "CAM 09": "", "CAM 10": "", "CAM 11": "", "CAM 12": "",
+    "CAM 13": "", "CAM 14": "", "CAM 15": "", "CAM 16": "",
+    "CAM 17": "", "CAM 18": "", "CAM 19": ""
+  },
+  officeImages: {
+    bothOpen: "",
+    leftClosed: "",
+    rightClosed: "",
+    bothClosed: ""
+  }
+};
+const ASSETS = {
+  menuBackground: "",
+  // Approximate camera positions follow the supplied two-floor school plan.
+  cameras: {
+    "CAM 01": { label: "600 WING", floor: 1, x: 14, y: 19 },
+    "CAM 02": { label: "190 HALL", floor: 1, x: 18, y: 38 },
+    "CAM 03": { label: "180 HALL", floor: 1, x: 18, y: 51 },
+    "CAM 04": { label: "160 HALL", floor: 1, x: 18, y: 78 },
+    "CAM 05": { label: "LIBRARY", floor: 1, x: 37, y: 52 },
+    "CAM 06": { label: "COMMONS", floor: 1, x: 51, y: 49 },
+    "CAM 07": { label: "300 WING", floor: 1, x: 65, y: 34 },
+    "CAM 08": { label: "GYM HALL", floor: 1, x: 86, y: 18 },
+    "CAM 09": { label: "AUDITORIUM", floor: 1, x: 65, y: 78 },
+    "CAM 10": { label: "MUSIC HALL", floor: 1, x: 82, y: 61 },
+    "CAM 11": { label: "ENTRANCE", floor: 1, x: 42, y: 84 },
+    "CAM 12": { label: "700 WING", floor: 2, x: 14, y: 19 },
+    "CAM 13": { label: "450 HALL", floor: 2, x: 18, y: 38 },
+    "CAM 14": { label: "440 HALL", floor: 2, x: 18, y: 52 },
+    "CAM 15": { label: "430 HALL", floor: 2, x: 18, y: 73 },
+    "CAM 16": { label: "ART HALL", floor: 2, x: 49, y: 76 },
+    "CAM 17": { label: "COMMONS OVERLOOK", floor: 2, x: 50, y: 49 },
+    "CAM 18": { label: "500 SOUTH", floor: 2, x: 68, y: 61 },
+    "CAM 19": { label: "500 NORTH", floor: 2, x: 68, y: 27 }
+  },
+  officeImages: {},
+  menuMusic: GAME_SETTINGS.menuMusic,
+  doorSound: GAME_SETTINGS.doorSound
+};
+const $ = (id) => document.getElementById(id), PROGRESS_KEY = "klein-collins-night-progress-v1", cameraNames = Object.keys(ASSETS.cameras), views = ["left", "center", "right"];
+const NIGHT_DURATION_MS = GAME_SETTINGS.nightLengthMs;
+const defaultState = () => ({
+  leftDoorClosed: false,
+  rightDoorClosed: false,
+  camera: cameraNames[0] || "",
+  view: "center"
+});
+let state = defaultState(), tabletOpen = false, currentNight = 1, lastCompleted = 0, elapsed = 0, lastTick = 0, timer = null, paused = false, previousFocus = null;
+function setBackground(id, path) {
+  $(id).style.backgroundImage = path ? `url(${JSON.stringify(path)})` : "none";
+}
+function readProgress() {
+  try {
+    const n = Number(localStorage.getItem(PROGRESS_KEY));
+    return Number.isInteger(n) && n >= 0 && n <= 7 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+lastCompleted = readProgress();
+function saveProgress() {
+  try {
+    localStorage.setItem(PROGRESS_KEY, String(lastCompleted));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function updateContinue() {
+  $("continueButton").disabled = lastCompleted === 0;
+  $("continueButton").textContent = lastCompleted >= 7 ? "Replay Night 7" : "Continue";
+}
+// The floor plans are schematic: camera positions are approximate, not the
+// restroom numbers marked on the reference drawing.
+const plans = {
+  1: `<path d="M20 122 L80 28 L150 100 L150 298 L20 298 Z M150 184 H250 V235 H150 Z M250 151 H312 V235 H250 Z M312 102 H395 V150 H312 Z M312 150 H550 V235 H312 Z M312 235 H455 V310 H312 Z M465 20 H555 V100 H465 Z"/><path d="M28 145 H148 M28 185 H148 M28 225 H148 M28 265 H148 M90 43 L145 100 M170 184 V235 M312 180 H550 M395 150 V235 M455 150 V235 M340 235 V310 M405 235 V310"/><text x="70" y="110">600</text><text x="72" y="167">190</text><text x="72" y="208">180</text><text x="72" y="289">160</text><text x="178" y="213">LIBRARY</text><text x="256" y="195">COMMONS</text><text x="323" y="127">300</text><text x="490" y="67">GYM</text><text x="420" y="207">MUSIC</text><text x="340" y="277">AUDITORIUM</text><text x="180" y="290">ENTRANCE</text>`,
+  2: `<path d="M20 122 L80 28 L150 100 L150 298 L20 298 Z M150 184 H250 V235 H150 Z M250 151 H312 V235 H250 Z M312 65 H410 V235 H312 Z M200 235 H410 V310 H200 Z"/><path d="M28 145 H148 M28 185 H148 M28 225 H148 M28 265 H148 M90 43 L145 100 M312 110 H410 M312 150 H410 M312 195 H410 M250 235 V310 M310 235 V310 M365 235 V310"/><text x="70" y="110">700</text><text x="72" y="167">450</text><text x="72" y="208">440</text><text x="72" y="289">430</text><text x="178" y="213">LIBRARY</text><text x="256" y="195">COMMONS</text><text x="330" y="100">520</text><text x="330" y="178">510</text><text x="330" y="224">500</text><text x="250" y="286">ART HALL</text>`
+};
+let activeFloor = 1;
+function selectFloor(floor) {
+  activeFloor = floor;
+  $("mapTitle").textContent = (floor === 1 ? "1ST" : "2ND") + " FLOOR / SELECT CAMERA";
+  $("mapPlan").innerHTML = plans[floor];
+  document.querySelectorAll(".floor-button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.floor) === floor)));
+  const list = $("cameraList");
+  list.replaceChildren();
+  cameraNames.filter(name => ASSETS.cameras[name].floor === floor).forEach(name => {
+    const cam = ASSETS.cameras[name], b = document.createElement("button");
+    b.type = "button";
+    b.className = "camera-button";
+    b.textContent = name.slice(-2);
+    b.style.left = cam.x + "%"; b.style.top = cam.y + "%";
+    b.setAttribute("aria-label", `${name}: ${cam.label}`);
+    b.title = `${name}: ${cam.label}`;
+    b.dataset.camera = name;
+    b.setAttribute("aria-pressed", String(name === state.camera));
+    b.addEventListener("click", () => { state.camera = name; renderCamera(); });
+    list.append(b);
+  });
+}
+document.querySelectorAll(".floor-button").forEach(b => b.addEventListener("click", () => selectFloor(Number(b.dataset.floor))));
+function renderCamera() {
+  const cam = ASSETS.cameras[state.camera];
+  $("cameraName").textContent = state.camera || "NO CAMERAS";
+  $("feedCaption").textContent = cam ? cam.label + " / FLOOR " + cam.floor : "";
+  $("mapHelp").textContent = cam ? state.camera + " / " + cam.label + (cam.floor !== activeFloor ? " (OTHER FLOOR)" : "") : "Select a camera on the map.";
+  setBackground("cameraBackground", cam && cam.image);
+  $("noFeed").hidden = !!(cam && cam.image);
+  for (const b of $("cameraList").children) b.setAttribute("aria-pressed", String(b.dataset.camera === state.camera));
+}
+selectFloor(1);
+function renderOffice() {
+  const office = $("office");
+  office.dataset.view = state.view;
+  $("leftPanel").hidden = state.view !== "left";
+  $("rightPanel").hidden = state.view !== "right";
+  for (const side of ["left", "right"]) {
+    const closed = state[side + "DoorClosed"], b = $(side + "DoorButton");
+    b.setAttribute("aria-pressed", String(closed));
+    b.setAttribute("aria-label", `${closed ? "Open" : "Close"} ${side} door`);
+    b.textContent = closed ? "OPEN" : "CLOSE";
+    $(side + "Status").textContent = closed ? "CLOSED" : "OPENED";
+  }
+}
+let lastDoorArt = "";
+function updateOfficeArt() {
+  const key = String(state.leftDoorClosed) + String(state.rightDoorClosed);
+  if (key === lastDoorArt) return;
+  let imageName = "bothOpen";
+  if (state.leftDoorClosed && state.rightDoorClosed) imageName = "bothClosed";
+  else if (state.leftDoorClosed) imageName = "leftClosed";
+  else if (state.rightDoorClosed) imageName = "rightClosed";
+  setBackground("officeBackground", ASSETS.officeImages[imageName] || "");
+  lastDoorArt = key;
+}
+function render() {
+  renderOffice();
+  updateOfficeArt();
+  renderCamera();
+  $("tablet").hidden = !tabletOpen;
+  $("office").classList.toggle("tablet-open", tabletOpen);
+  $("tabletButton").setAttribute("aria-expanded", String(tabletOpen));
+}
+function setTablet(open) {
+  if (open) cancelPendingTurn();
+  tabletOpen = open;
+  render();
+  if (open) {
+    const selected = $("cameraList").querySelector('[aria-pressed="true"]');
+    (selected || $("closeTabletButton")).focus();
+  } else $("tabletButton").focus();
+}
+let lastTurnAt = -Infinity;
+let pendingView = null;
+let turnTimer = null;
+function cancelPendingTurn() {
+  clearTimeout(turnTimer);
+  turnTimer = null;
+  pendingView = null;
+}
+function applyPendingTurn() {
+  turnTimer = null;
+  if (tabletOpen || paused || $("office").hidden || !pendingView) {
+    cancelPendingTurn();
+    return;
+  }
+  const target = pendingView;
+  if (target === state.view) {
+    cancelPendingTurn();
+    return;
+  }
+  const oppositeSides = state.view !== "center" && target !== "center";
+  state.view = oppositeSides ? "center" : target;
+  lastTurnAt = performance.now();
+  renderOffice();
+  if (oppositeSides) {
+    turnTimer = setTimeout(applyPendingTurn, GAME_SETTINGS.turnDelayMs);
+  } else {
+    pendingView = null;
+  }
+}
+function turnTo(view) {
+  if (tabletOpen || paused || $("office").hidden || !views.includes(view)) return;
+  if (view === state.view) {
+    cancelPendingTurn();
+    return;
+  }
+  pendingView = view;
+  const wait = Math.max(
+    0,
+    GAME_SETTINGS.turnDelayMs - (performance.now() - lastTurnAt)
+  );
+  clearTimeout(turnTimer);
+  if (wait === 0) applyPendingTurn();
+  else turnTimer = setTimeout(applyPendingTurn, wait);
+}
+function turn(delta) {
+  turnTo(views[Math.max(0, Math.min(2, views.indexOf(state.view) + delta))]);
+}
+function toggleDoor(side) {
+  state[side + "DoorClosed"] = !state[side + "DoorClosed"];
+  if (ASSETS.doorSound) new Audio(ASSETS.doorSound).play().catch(() => {
+  });
+  render();
+}
+function showClock() {
+  const hour = Math.min(6, Math.floor(elapsed / (NIGHT_DURATION_MS / 6)));
+  const text = (hour === 0 ? "12" : String(hour)) + ":00 AM";
+  $("clock").textContent = text;
+  $("cameraClock").textContent = text;
+  $("nightDisplay").textContent = "NIGHT " + currentNight;
+}
+function tick() {
+  if (paused || $("office").hidden) return;
+  const now = performance.now();
+  elapsed += Math.max(0, now - lastTick);
+  lastTick = now;
+  showClock();
+  if (elapsed >= NIGHT_DURATION_MS) completeNight();
+}
+function completeNight() {
+  cancelPendingTurn();
+  clearInterval(timer);
+  timer = null;
+  paused = true;
+  elapsed = NIGHT_DURATION_MS;
+  showClock();
+  lastCompleted = Math.max(lastCompleted, currentNight);
+  const stored = saveProgress();
+  updateContinue();
+  $("completeTitle").textContent = "Night " + currentNight + " complete";
+  $("completeMessage").textContent = currentNight === 7 ? "You completed all seven nights." : "Night " + (currentNight + 1) + " is unlocked.";
+  $("storageWarning").hidden = stored;
+  $("nextNightButton").hidden = currentNight === 7;
+  $("completeBackdrop").hidden = false;
+  (currentNight === 7 ? $("completeMenuButton") : $("nextNightButton")).focus();
+}
+const music = ASSETS.menuMusic ? new Audio(ASSETS.menuMusic) : null;
+if (music) {
+  music.loop = true;
+  music.volume = 0.3;
+  music.preload = "none";
+}
+let audioContext = null, synthTimer = null, requestId = 0, musicEnabled = true, playback = "idle", audioInteracted = false, sourceFailed = !music;
+const updateMusicUI = () => {
+  const button = $("musicButton");
+  button.textContent = !musicEnabled ? "Enable music" : playback === "playing" ? "Mute music" : "Enable music";
+  button.setAttribute(
+    "aria-pressed",
+    String(playback === "playing" && musicEnabled)
+  );
+};
+function stopAudio() {
+  requestId++;
+  if (music) {
+    music.pause();
+  }
+  if (synthTimer !== null) {
+    clearInterval(synthTimer);
+    synthTimer = null;
+  }
+  if (audioContext && audioContext.state === "running")
+    audioContext.suspend().catch(() => {
+    });
+  playback = "idle";
+  updateMusicUI();
+}
+async function startFallback(id) {
+  if (id !== requestId || !musicEnabled || $("menu").hidden) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) throw new Error("Web Audio not supported");
+    audioContext = audioContext || new AudioCtx();
+    await audioContext.resume();
+    if (id !== requestId || $("menu").hidden || !musicEnabled) return;
+    if (synthTimer !== null) clearInterval(synthTimer);
+    let beat = 0;
+    const notes = [110, 130.81, 164.81, 146.83, 110, 123.47, 146.83, 98];
+    const note = () => {
+      if (audioContext.state !== "running") return;
+      const t = audioContext.currentTime, osc = audioContext.createOscillator(), gain = audioContext.createGain();
+      osc.type = "sine";
+      osc.frequency.value = notes[beat++ % notes.length];
+      gain.gain.setValueAtTime(1e-4, t);
+      gain.gain.exponentialRampToValueAtTime(0.055, t + 0.12);
+      gain.gain.exponentialRampToValueAtTime(1e-4, t + 1.1);
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+      osc.start(t);
+      osc.stop(t + 1.15);
+    };
+    note();
+    synthTimer = setInterval(note, 850);
+    playback = "playing";
+    $("musicStatus").textContent = "Placeholder music playing (track unavailable).";
+    updateMusicUI();
+  } catch {
+    playback = "idle";
+    $("musicStatus").textContent = "Audio unavailable. Check your browser sound settings.";
+    updateMusicUI();
+  }
+}
+async function startMusic() {
+  if (!musicEnabled || $("menu").hidden) return;
+  const id = ++requestId;
+  playback = "loading";
+  $("musicStatus").textContent = "Starting music\u2026";
+  updateMusicUI();
+  if (sourceFailed) {
+    if (audioInteracted) await startFallback(id);
+    else {
+      playback = "idle";
+      $("musicStatus").textContent = "Click to enable menu music.";
+      updateMusicUI();
+    }
+    return;
+  }
+  const timeout = setTimeout(() => {
+    if (id === requestId && playback === "loading" && audioInteracted) {
+      sourceFailed = true;
+      music.pause();
+      startFallback(id);
+    }
+  }, 4500);
+  try {
+    await music.play();
+    clearTimeout(timeout);
+    if (id !== requestId || $("menu").hidden || !musicEnabled) {
+      music.pause();
+      return;
+    }
+    if (sourceFailed) {
+      music.pause();
+      return;
+    }
+    playback = "playing";
+    $("musicStatus").textContent = "Menu music playing.";
+    updateMusicUI();
+  } catch (err) {
+    clearTimeout(timeout);
+    if (id !== requestId) return;
+    if (err.name === "NotAllowedError") {
+      playback = "idle";
+      $("musicStatus").textContent = "Click to enable menu music.";
+      updateMusicUI();
+    } else {
+      sourceFailed = true;
+      if (audioInteracted) await startFallback(id);
+      else {
+        playback = "idle";
+        $("musicStatus").textContent = "Click to enable menu music.";
+        updateMusicUI();
+      }
+    }
+  }
+}
+if (music)
+  music.addEventListener("error", () => {
+    sourceFailed = true;
+    if (audioInteracted && musicEnabled && !$("menu").hidden) {
+      music.pause();
+      startFallback(requestId);
+    }
+  });
+$("musicButton").addEventListener("click", () => {
+  audioInteracted = true;
+  if (playback === "playing") {
+    musicEnabled = false;
+    stopAudio();
+    $("musicStatus").textContent = "Music muted.";
+  } else {
+    musicEnabled = true;
+    startMusic();
+  }
+});
+$("menu").addEventListener("pointerdown", (e) => {
+  if (e.target.closest("#musicButton")) return;
+  audioInteracted = true;
+  if (musicEnabled && playback !== "playing") startMusic();
+});
+function startGame(night = 1) {
+  cancelPendingTurn();
+  lastTurnAt = -Infinity;
+  clearInterval(timer);
+  currentNight = Math.max(1, Math.min(7, night));
+  state = defaultState();
+  selectFloor(1);
+  tabletOpen = false;
+  paused = false;
+  elapsed = 0;
+  lastTick = performance.now();
+  $("completeBackdrop").hidden = true;
+  $("endBackdrop").hidden = true;
+  $("menu").hidden = true;
+  $("office").hidden = false;
+  stopAudio();
+  render();
+  showClock();
+  timer = setInterval(tick, 250);
+  $("tabletButton").focus();
+}
+function returnToMenu() {
+  cancelPendingTurn();
+  clearInterval(timer);
+  timer = null;
+  paused = false;
+  tabletOpen = false;
+  $("endBackdrop").hidden = true;
+  $("completeBackdrop").hidden = true;
+  $("office").hidden = true;
+  $("menu").hidden = false;
+  updateContinue();
+  if (musicEnabled) {
+    audioInteracted = true;
+    startMusic();
+  } else $("musicStatus").textContent = "Music muted.";
+  $("startButton").focus();
+}
+function askEnd() {
+  if ($("office").hidden || !$("completeBackdrop").hidden || !$("endBackdrop").hidden)
+    return;
+  cancelPendingTurn();
+  tick();
+  if (!$("completeBackdrop").hidden) return;
+  paused = true;
+  previousFocus = document.activeElement;
+  $("endBackdrop").hidden = false;
+  $("resumeButton").focus();
+}
+function resumeNight() {
+  if ($("endBackdrop").hidden) return;
+  $("endBackdrop").hidden = true;
+  paused = false;
+  lastTick = performance.now();
+  if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+  else $("tabletButton").focus();
+}
+function closeInfo() {
+  $("infoBackdrop").hidden = true;
+  $("infoButton").focus();
+}
+$("startButton").addEventListener("click", () => startGame(1));
+$("continueButton").addEventListener(
+  "click",
+  () => startGame(Math.min(lastCompleted + 1, 7))
+);
+$("leftDoorButton").addEventListener("click", () => toggleDoor("left"));
+$("rightDoorButton").addEventListener("click", () => toggleDoor("right"));
+$("tabletButton").addEventListener("click", () => setTablet(true));
+$("closeTabletButton").addEventListener("click", () => setTablet(false));
+$("infoButton").addEventListener("click", () => {
+  $("infoBackdrop").hidden = false;
+  $("closeInfoButton").focus();
+});
+$("closeInfoButton").addEventListener("click", closeInfo);
+$("infoBackdrop").addEventListener("click", (e) => {
+  if (e.target === $("infoBackdrop")) closeInfo();
+});
+$("resumeButton").addEventListener("click", resumeNight);
+$("endNightButton").addEventListener("click", returnToMenu);
+$("nextNightButton").addEventListener("click", () => startGame(currentNight + 1));
+$("completeMenuButton").addEventListener("click", returnToMenu);
+$("office").addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse" || tabletOpen || paused) return;
+  if (e.target.closest("button,.wall-panel")) return;
+  const r = $("office").getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+  if (x < 0.2) turnTo("left");
+  else if (x > 0.8) turnTo("right");
+  else if (x > 0.35 && x < 0.65) turnTo("center");
+});
+let touchStart = null, twoFinger = false;
+$("office").addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length >= 2) {
+      twoFinger = true;
+      touchStart = null;
+      askEnd();
+      return;
+    }
+    if (e.target.closest("button,.wall-panel")) return;
+    twoFinger = false;
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  },
+  { passive: true }
+);
+$("office").addEventListener(
+  "touchend",
+  (e) => {
+    if (twoFinger || !touchStart || tabletOpen || paused) return;
+    const t = e.changedTouches[0], dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+    touchStart = null;
+  },
+  { passive: true }
+);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    if (!$("infoBackdrop").hidden) closeInfo();
+    else if (!$("endBackdrop").hidden) resumeNight();
+    else if (!$("office").hidden) askEnd();
+    return;
+  }
+  if (e.key === "Tab") {
+    let box = !$("infoBackdrop").hidden ? $("infoBackdrop") : !$("endBackdrop").hidden ? $("endBackdrop") : !$("completeBackdrop").hidden ? $("completeBackdrop") : null;
+    if (box) {
+      const buttons = Array.from(box.querySelectorAll("button")).filter(
+        (b) => !b.hidden && !b.disabled
+      );
+      if (buttons.length) {
+        const i = buttons.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) {
+          e.preventDefault();
+          buttons[buttons.length - 1].focus();
+        } else if (!e.shiftKey && (i === buttons.length - 1 || i < 0)) {
+          e.preventDefault();
+          buttons[0].focus();
+        }
+      }
+      return;
+    }
+  }
+  if (!$("office").hidden && !tabletOpen && !paused && $("infoBackdrop").hidden && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    e.preventDefault();
+    turn(e.key === "ArrowLeft" ? -1 : 1);
+  }
+});
+async function loadGameAssets() {
+  const tasks = [
+    [GAME_SETTINGS.menuImage, value => ASSETS.menuBackground = value],
+    ...cameraNames.map(name => [GAME_SETTINGS.cameraImages[name], value => ASSETS.cameras[name].image = value]),
+    ...Object.keys(GAME_SETTINGS.officeImages).map(name => [GAME_SETTINGS.officeImages[name], value => ASSETS.officeImages[name] = value])
+  ];
+  const started = performance.now(), minLoadingTime = 250;
+  let completed = 0, missing = 0;
+  const showProgress = value => {
+    const percent = Math.floor(value);
+    $("loadingPercent").textContent = percent + "%";
+    $("loadingProgress").style.width = percent + "%";
+    $("loadingBar").setAttribute("aria-valuenow", percent);
+  };
+  const animation = setInterval(() => {
+    const loadedPercent = completed / tasks.length * 100;
+    const animatedPercent = (performance.now() - started) / minLoadingTime * 100;
+    showProgress(Math.min(99, loadedPercent, animatedPercent));
+  }, 50);
+  await Promise.all(tasks.map(([src, save]) => new Promise(resolve => {
+    let done = false;
+    const finish = ok => {
+      if (done) return;
+      done = true;
+      clearTimeout(timeout);
+      save(ok ? src : "");
+      if (src && !ok) { missing++; console.warn("Image not found:", src); }
+      completed++;
+      resolve();
+    };
+    const timeout = setTimeout(() => finish(false), 8000);
+    if (!src) return finish(false);
+    const image = new Image();
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.src = src;
+  })));
+  await new Promise(resolve => setTimeout(resolve, Math.max(0, minLoadingTime - (performance.now() - started))));
+  clearInterval(animation);
+  showProgress(100);
+  $("loadingPercent").classList.add("text-blink");
+  $("loadingStatus").textContent = missing ? "Completed! Check missing image URLs." : "Completed!";
+  setBackground("menuBackground", ASSETS.menuBackground);
+  updateContinue();
+  render();
+  showClock();
+  await new Promise(resolve => setTimeout(resolve, 150));
+  $("gameFrame").inert = false;
+  $("loadingScreen").hidden = true;
+  startMusic();
+}
+loadGameAssets();
+</script>
+</body>
+</html>
